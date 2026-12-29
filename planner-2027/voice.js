@@ -10,7 +10,7 @@ const VOZ={ // ordem e perguntas de cada área
  crescimento:['Crescimento','O que você quer aprender e quem quer se tornar?',['Curso, idioma, livros?','Que habilidade mudaria seu ano?']],
  diversao:['Diversão','O que você quer viver só porque é bom?',['Que viagem?','Que hobby ou festa?']]};
 const vz={a:'dinheiro',rec:null,state:'idle',part:'',t0:0,busy:null,sug:{},err:'',mural:true};
-let dict=null,sample=null,vzCtl=null;
+let sampleP=window.claude?.use?claude.use('sample').then(s=>{sample=s}).catch(()=>{}):Promise.resolve();let dict=null,sample=null,vzCtl=null;
 const vtext=a=>C().voice?.[a]?.text||'';
 const setV=(a,t)=>{const c=C();c.voice=c.voice||{};c.voice[a]={text:t.slice(0,12000),at:Date.now()};commit()};
 
@@ -30,11 +30,11 @@ function vVoz(){const a=vz.a,[n,q,tips]=VOZ[a],t=vtext(a),on=vz.rec===a&&vz.stat
 function vzStatus(){if(vz.state==='starting')return 'Abrindo o microfone…';if(vz.state==='finishing')return 'Terminando de ouvir…';if(vz.state==='listening'){const s=Math.floor((Date.now()-vz.t0)/1000);return `Ouvindo ${p2(Math.floor(s/60))}:${p2(s%60)}. Toque para parar.`}return vtext(vz.a)?'Toque para continuar falando':'Toque e comece a falar'}
 
 const VERR={not_granted:'O microfone não foi liberado. Você pode escrever, ou liberar nas permissões da página.',rate_limited:'O microfone está ocupado. Espere um pouco e tente de novo.',upstream_error:'A gravação caiu. O que você já disse está aqui, é só continuar.',unavailable:'A gravação não está disponível para esta conta. Use o microfone do teclado ou escreva.',time_limit:'A gravação chegou ao limite de tempo. Toque para continuar.',hidden:'A gravação parou porque você saiu da página. Toque para continuar.'};
-function vzWire(){dict.onState(({state,reason})=>{const was=vz.state;vz.state=state;if(state==='listening'&&was!=='listening')vz.t0=Date.now();if(state==='idle'){vz.rec=null;vz.part='';vz.err=VERR[reason]||'';if(reason==='unavailable')dict=null}if(V==='voz'&&!OB)render()});
- dict.onPartial(({text})=>{vz.part=text;const e=$('#vzp');if(e&&vz.rec===vz.a)e.textContent=text});
- dict.onFinal(({text})=>{const a=vz.rec||vz.a,o=vtext(a),n=o?o+(/\s$/.test(o)||/^\s/.test(text)?'':' ')+text:text.trimStart();setV(a,n);const e=$('#vz-t');if(e&&e.dataset.voz===a){e.value=vtext(a);e.scrollTop=e.scrollHeight}})}
+function vzWire(){dict.onState(({state,reason})=>{const was=vz.state;vz.state=state;if(state==='listening'&&was!=='listening')vz.t0=Date.now();if(state==='idle'){vz.rec=null;vz.part='';vz.err=VERR[reason]||'';if(reason==='unavailable')dict=null}if(OB){if(vz.err)fErr=vz.err;if(OB.s===1)render()}else if(V==='voz')render()});
+ dict.onPartial(({text})=>{vz.part=text;const e=$('#vzp');if(e&&(OB||vz.rec===vz.a))e.textContent=text});
+ dict.onFinal(({text})=>{const a=vz.rec||vz.a;if(a.startsWith('pic:')){const p=OB&&by(OB.pics,a.slice(4));if(!p)return;p.said=(p.said.trimEnd()+(p.said.trim()&&!/^\s/.test(text)?' ':'')+text).trimStart().slice(0,1500);const e=$('#ob-said');if(e&&pic()===p){e.value=p.said;$('#obgo').disabled=false}saveOb();return}const o=vtext(a),n=o?o+(/\s$/.test(o)||/^\s/.test(text)?'':' ')+text:text.trimStart();setV(a,n);const e=$('#vz-t');if(e&&e.dataset.voz===a){e.value=vtext(a);e.scrollTop=e.scrollHeight}})}
 setInterval(()=>{if(vz.state==='listening'){const e=$('#vzs');if(e)e.textContent=vzStatus()}},1000);
-async function openVoice(){if(!window.claude?.use)return;claude.use('dictation').then(d=>{if(d){dict=d;vzWire();if(V==='voz'&&!OB)render()}}).catch(()=>{});claude.use('sample').then(s=>{sample=s}).catch(()=>{})}
+async function openVoice(){if(!window.claude?.use)return;claude.use('dictation').then(d=>{if(d){dict=d;vzWire();if(V==='voz'&&!OB)render()}}).catch(()=>{});}
 
 const okDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')&&ymd(D(s))===s&&s>=today?s:'2027-12-31';
 const str=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';

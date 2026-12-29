@@ -76,7 +76,7 @@ function remote(snap){if(store.demo||snap.metadata.fromCache||snap.metadata.hasP
 
 function commit(){if(store.demo)return;for(const k in store.saved)if(!S[k])S[k]={};
  for(const k in S)if(JSON.stringify(S[k])!==store.saved[k])store.dirty.add(k);
- if(store.dirty.size){status('Salvando');clearTimeout(store.timer);store.timer=setTimeout(flush,500)}}
+ if(store.dirty.size){status('Salvando');clearTimeout(store.timer);store.timer=setTimeout(flush,store.mode==='conta'?500:60)}}
 async function flush(){if(store.busy||store.demo||!store.dirty.size)return;store.busy=true;
  try{while(store.dirty.size){const k=[...store.dirty][0],j=JSON.stringify(S[k]);store.dirty.delete(k);if(j===store.saved[k])continue;
    try{if(store.mode==='conta')await store.col.doc(k).set(JSON.parse(j));else if(store.mode==='navegador')await idb.set(k,JSON.parse(j));store.saved[k]=j}
@@ -87,7 +87,7 @@ async function flush(){if(store.busy||store.demo||!store.dirty.size)return;store
  catch(e){store.fail++;status(e?.code==='quota_exceeded'?'Espaço cheio, exporte um backup':'Não salvou, tentando de novo');store.timer=setTimeout(flush,Math.min(60000,3000*2**store.fail))}
  finally{store.busy=false}}
 function status(t){const e=$('#stat');if(e)e.textContent=t||{conta:'Salvo na sua conta',navegador:'Salvo neste navegador',memoria:'Sem salvamento aqui'}[store.demo?'':store.mode]||'Demonstração'}
-async function saveImg(id,src){IMG[id]=src;if(store.demo||!isImg(src))return;if(store.mode==='conta')await store.imgs.doc(id).set({src});else if(store.mode==='navegador')await idb.set('img:'+id,src)}
+async function saveImg(id,src){IMG[id]=src;if(store.demo||!isImg(src))return;if(store.mode==='conta')try{await store.imgs.doc(id).set({src});return}catch(e){if(e?.code!=='invalid_argument'||Object.keys(store.saved).length)throw e;store.mode=idb.db?'navegador':'memoria'}if(store.mode==='navegador')await idb.set('img:'+id,src)}
 async function dropImg(id){if(store.demo)return;try{if(store.mode==='conta')await store.imgs.doc(id).delete();else if(store.mode==='navegador')await idb.del('img:'+id)}catch{}}
 const asked=new Set();
 function img(id){if(IMG[id])return IMG[id];if(!asked.has(id)&&!store.demo){asked.add(id);(async()=>{try{const s=store.mode==='conta'?(await store.imgs.doc(id).get()).data()?.src:store.mode==='navegador'?await idb.get('img:'+id):null;if(isImg(s)){IMG[id]=s;render()}}catch{asked.delete(id)}})()}return ''}
@@ -101,10 +101,10 @@ const dayHabits=d=>C().habits.filter(h=>!h.off&&due(h,d));
 function habitRatio(d,area){const hs=dayHabits(d).filter(h=>!area||h.area===area);return hs.length?hs.filter(h=>L(d).h?.[h.id]).length/hs.length:null}
 const last=(n,to=today)=>Array.from({length:n},(_,i)=>add(to,i-n+1));
 const avg=a=>{a=a.filter(x=>x!=null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
-const active=d=>{const l=L(d);return !!(Object.keys(l.h||{}).length||l.water||l.sleep||l.pages||Object.keys(l.ev||{}).length||l.breath||l.mood||l.energy||l.focus)};
+const active=d=>{const l=L(d);return !!(Object.keys(l.h||{}).length||l.water||l.sleep||l.pages||Object.keys(l.ev||{}).length||l.breath||l.at||l.mood||l.energy||l.focus)};
 function streak(f=active){let d=f(today)?today:add(today,-1),n=0;while(f(d)&&n<2000){n++;d=add(d,-1)}return n}
 const allDays=()=>months('d').flatMap(m=>Object.keys(S['d-'+m]).map(x=>m+'-'+x)).sort();
-function dayXp(d){const l=L(d),c=C();return Object.keys(l.h||{}).length*10+(num(l.water)>=c.water?15:0)+(l.sleep?.h>=c.sleepMin&&l.sleep?.h<=9?15:0)+(num(l.pages)>=c.pages?10:0)+Object.keys(l.ev||{}).length*8+Object.keys(l.p||{}).length*8+(l.breath?5:0)}
+function dayXp(d){const l=L(d),c=C();return Object.keys(l.h||{}).length*10+(num(l.water)>=c.water?15:0)+(l.sleep?.h>=c.sleepMin&&l.sleep?.h<=9?15:0)+(num(l.pages)>=c.pages?10:0)+Object.keys(l.ev||{}).length*8+Object.keys(l.p||{}).length*8+(l.breath?5:0)+(l.at?5:0)}
 function xp(){return allDays().reduce((s,d)=>s+dayXp(d),0)+C().tasks.filter(t=>t.done).length*5+C().goals.filter(g=>g.done).length*150+C().board.filter(b=>b.done).length*50+C().goals.reduce((s,g)=>s+(g.steps||[]).filter(x=>x.done).length*15,0)}
 const lvl=x=>Math.floor(Math.sqrt(x/40))+1, lvXp=l=>40*(l-1)**2;
 const boxCur=b=>num(b.start)+months('t').reduce((s,m)=>s+T(m).filter(t=>t.k==='save'&&t.box===b.id).reduce((a,t)=>a+t.val,0),0);
