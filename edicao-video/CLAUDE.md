@@ -114,7 +114,14 @@ com "Tentar de novo"). Botões, por etapa:
 - `editando` sem pedido na fila: "Pedir a versão 1 ao Claude" / "Pedir a nova versão ao Claude".
 - `revisao`: "Aprovar vídeo" (também passa o post para `aprovado` e **apaga o vídeo bruto** para liberar espaço;
   se uma parte é de outra pessoa e não sai, fica o botão "Apagar o vídeo bruto" no `pronto`) e "Pedir ajustes"
-  (exige comentário; vídeo → `editando` + pedido `video`).
+  (exige comentário; vídeo → `editando` + pedido `video`). "Apagar o vídeo bruto" também aparece no `revisao`
+  (dois toques; avisa que um ajuste depois vai precisar do vídeo original de novo; as versões ficam).
+  **Compartilhar a Central:** em dez/2026 o menu Compartilhar recusou com "Não foi possível revisar alguns
+  arquivos enviados para este artefato". O suspeito são as partes de 19 MB do bruto (só a primeira é um vídeo
+  inteiro), no caso o bruto de 300 MB (16 partes) do post "Reflexão stories", que a dona apaga por esse botão
+  (não confirmado se era só isso). Se voltar a acontecer, apagar
+  os brutos dos vídeos em `revisao`/`pronto`. O `delete_asset` do Claude não apaga arquivos desta Central (ela tem
+  convidadas de fora da organização): apagar pela página.
 - Cada versão tem **"Baixar vídeo"** (capacidade `downloads`; no app do iPhone abre o compartilhar).
 - "Copiar pedido pro Claude" só aparece para a dona (as outras pessoas usam a fila, que roda na conta dela).
 Excluir o post apaga junto a edição de vídeo, os comentários, as versões, o bruto e cancela os pedidos dela.

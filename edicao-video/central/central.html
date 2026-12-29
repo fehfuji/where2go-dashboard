@@ -2776,8 +2776,17 @@ dialog.ficha::backdrop { background: rgb(6 14 18 / 0.45); }
     const info = br ? h("p", { class: "hint", style: "margin:0" }, `Vídeo bruto: ${br.nome || "vídeo"} · ${mb(br.bytes)} · enviado ${quando(br.em)} por `, pessoa(br.por, false, "alguém do time")) : null;
     if (env) brutoEl = h("div", { class: "bruto", role: "status" }, h("b", null, `Enviando o vídeo bruto: parte ${Math.min(env.feito + 1, env.total)} de ${env.total}`),
       h("progress", { max: String(env.total), value: String(env.feito), "aria-label": "Envio do vídeo bruto" }), h("span", { class: "hint" }, `${mb(env.bytes)} · deixe esta tela aberta até terminar.`));
-    else if (pr.status === "pronto" && br) brutoEl = h("div", { class: "bruto" }, info,
-      S.assets && S.canWrite ? h("button", { class: "btn ghost", type: "button", style: "justify-self:start", onclick: (ev) => { ev.currentTarget.disabled = true; apagarBruto(pr, true); } }, "Apagar o vídeo bruto (libera espaço)") : null);
+    else if ((pr.status === "pronto" || pr.status === "revisao") && br) brutoEl = h("div", { class: "bruto" }, info,
+      pr.status === "revisao" ? h("p", { class: "hint", style: "margin:0" }, "Ainda em revisão: se apagar agora e depois pedir ajustes, o Claude vai precisar do vídeo original de novo. As versões ficam.") : null,
+      S.assets && S.canWrite ? h("button", { class: "btn ghost", type: "button", style: "justify-self:start", onclick: (ev) => {
+        const b = ev.currentTarget;
+        if (pr.status === "revisao" && b.dataset.confirmar !== "1") {
+          b.dataset.confirmar = "1"; b.classList.add("confirmando"); b.textContent = "Confirmar: apagar o vídeo bruto";
+          setTimeout(() => { if (b.isConnected && !b.disabled) { b.dataset.confirmar = ""; b.classList.remove("confirmando"); b.textContent = "Apagar o vídeo bruto (libera espaço)"; } }, 4000);
+          return;
+        }
+        b.disabled = true; apagarBruto(pr, true);
+      } }, "Apagar o vídeo bruto (libera espaço)") : null);
     else if (pr.status === "bruto") {
       const pode = S.canWrite && S.db;
       const instr = h("textarea", { id: "fv-instr", rows: "2", maxlength: "1000", placeholder: "Ex.: corta a parte em que o carro passa; começa pela vista do mirante.", oninput: (ev) => { fv.recado = ev.target.value; } });
