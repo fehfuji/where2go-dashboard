@@ -1,19 +1,21 @@
 // Interação: desenha a tela atual e responde a cliques, formulários e arrastes.
 const dlg=$('#dlg'),quiet=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let tT=0,prevLv={},lastV='';
-const VIEW={hoje:vHoje,voz:()=>vVoz(),semana:vSemana,mural:vMural,metas:vMetas,financas:vFin,personagem:vEu,notas:vNotas};
-function render(){
+const VIEW={livro:()=>'',hoje:vHoje,voz:()=>vVoz(),semana:vSemana,mural:vMural,metas:vMetas,financas:vFin,personagem:vEu,notas:vNotas};
+function render(){if(flipping){later=true;return}
  const f=document.activeElement,fid=f?.id,sel=fid&&f.selectionStart!=null&&f.type!=='number'?[f.selectionStart,f.selectionEnd]:null,sc={};
  document.querySelectorAll('[id^="sc-"]').forEach(e=>sc[e.id]=[e.scrollLeft,e.scrollTop]);
- document.documentElement.dataset.tema=(OB||C()).theme;gid=0;
- if(OB){$('#root').innerHTML=vOb();saveOb()}
+ document.documentElement.dataset.tema=thOf((OB||C()).theme);gid=0;
+ if(OB&&OB.mode!=='mais'&&!OB.open&&!OB.pics.length&&!C().name)$('#root').innerHTML=`<div class="desk"><div class="book shut ${wide()?'':'one'}">${cover().replace('data-a="bGo"','data-a="obOpen"')}</div></div>`;
+ else if(OB){$('#root').innerHTML=vOb();saveOb()}
+ else if(V==='livro'){$('#root').innerHTML=vLivro();if(!store.dirty.size)status()}
  else{$('#root').innerHTML=`<div id="app"><nav aria-label="Principal"><div class="logo"><svg viewBox="0 0 40 40"><path d="M20 2 25 14l13 1-10 8 4 13-12-7-12 7 4-13L2 15l13-1z" fill="var(--on)"/><circle cx="20" cy="20" r="5" fill="var(--ac)"/></svg><span>Planner<br>2027</span></div>${NAV.map(n=>`<button class="n" data-a="go" data-v="${n[0]}" ${V===n[0]?'aria-current="page"':''}>${orb(n[2])}${n[1]}</button>`).join('')}<div class="foot">${store.demo?bt('demoOff','Sair'):''}<span class="sm mut" id="stat"></span></div></nav><main>${store.demo?`<div class="note row wrap" style="margin-bottom:14px"><span style="flex:1">Demonstração com dados de exemplo. Nada aqui é salvo.</span>${bt('demoOff','Criar o meu','p')}</div>`:store.mode==='memoria'?'<div class="note" style="margin-bottom:14px">Este navegador não deixa salvar. Faça um backup em Eu antes de sair.</div>':''}${VIEW[V]()}</main></div>`;if(!store.dirty.size)status()}
  for(const k in sc){const e=document.getElementById(k);if(e)[e.scrollLeft,e.scrollTop]=sc[k]}
  if(V==='semana'&&lastV!=='semana'){const e=$('#sc-cal');if(e)e.scrollTop=84}
  if(V!==lastV&&!OB){scrollTo(0,0)}lastV=OB?'':V;
  document.querySelectorAll('[data-lv]').forEach(e=>{const k=e.dataset.lv,n=e.style.transform,p=prevLv[k];prevLv[k]=n;if(p&&p!==n&&!quiet){e.style.transition='none';e.style.transform=p;e.getBoundingClientRect();e.style.transition='';e.style.transform=n}});
  if(fid&&!dlg.open){const e=document.getElementById(fid);if(e){e.focus({preventScroll:true});if(sel)try{e.setSelectionRange(...sel)}catch{}}}
-{const n=$('nav'),b=n?.querySelector('[aria-current]');if(n&&b&&n.scrollWidth>n.clientWidth)n.scrollLeft=b.offsetLeft-n.clientWidth/2+30}
+{const n=$('#sc-pls')||$('nav'),b=n?.querySelector('[aria-current]');if(n&&b&&n.scrollWidth>n.clientWidth)n.scrollLeft=b.offsetLeft-n.clientWidth/2+30}
  window.claude?.hot?.snapshot?.(()=>({V,DR,OB,day,semTab,goalTab,weekRef,monthRef,vz:{a:vz.a,sug:vz.sug},demo:store.demo,S:store.demo?S:null}))}
 function toast(t,undo){const e=$('#toast');e.innerHTML=`<span>${esc(t)}</span>${undo?'<button>Desfazer</button>':'<span></span>'}`;e.hidden=false;if(undo)e.querySelector('button').onclick=()=>{e.hidden=true;undo()};clearTimeout(tT);tT=setTimeout(()=>e.hidden=true,6000)}
 function party(){if(quiet)return;$('#conf').innerHTML=Array.from({length:36},(_,i)=>`<i style="background:${['#fff','#ffd36b','#cdb2ff','#ff7eb3','#9fdcff'][i%5]};--x:${(Math.random()-.5)*700}px;--y:${(Math.random()-.6)*620}px"></i>`).join('');setTimeout(()=>$('#conf').innerHTML='',1100)}
@@ -46,7 +48,7 @@ function seed(o){ // monta a demonstração
 
 const LOG=['scale','water','sleep','sleepTimes','supp','person','breath'];
 const A={
- go:d=>{if(d.v!=='voz'&&vz.state!=='idle')dict?.stop();V=d.v;boardSel=null;history.replaceState(null,'','#'+V);if(V==='financas')monthRef=today.slice(0,7);render()},
+ go:d=>{if(d.v==='livro'&&V==='livro')return;if(d.v!=='voz'&&vz.state!=='idle')dict?.stop();V=d.v;boardSel=null;history.replaceState(null,'','#'+V);if(V==='financas')monthRef=today.slice(0,7);render()},
  day:d=>{day=d.d;render()},goToday:()=>{day=today;render()},
  ex:d=>{DR.tell=(DR.tell?DR.tell.replace(/,?\s*$/,', '):'')+d.t;render();$('#tell').focus()},evEx:d=>{DR.evt=d.t;render();$('#evt').focus()},
  evNew:d=>evForm(null,d.d),evEdit:d=>evForm(by(C().events,d.id),d.d),
@@ -64,7 +66,7 @@ const A={
  list:d=>listForm(d.k),listDel:d=>{rm(d.k,d.id,'Excluído');listForm(d.k)},
  breath:()=>{const e=$('#orbb'),dd=day;if(e.classList.contains('on'))return;e.classList.add('on');let t=0;const f=()=>{const el=$('#orbb');if(!el||t>=66){if(el&&t>=66){act(()=>{W(dd).breath=1},'Um minuto só seu. Muito bem.',true)}return}el.classList.add('on');const p=t%11;el.textContent=p<4?'Inspire':p<6?'Segure':'Solte';t++;setTimeout(f,1000)};f()},
  organize:orgForm,mv:d=>{const c=C(),a=Object.keys(cards()),o=[...c.order.filter(k=>a.includes(k)),...a.filter(k=>!c.order.includes(k))],i=o.indexOf(d.k),j=i+ +d.n;[o[i],o[j]]=[o[j],o[i]];act(()=>c.order=o);orgForm()},
- theme:()=>modal(`<div class="col">${mh2('Cores do planner')}${themeIn(C().theme)}</div>`),setTheme:d=>{if(OB){obRead();OB.theme=d.v;return render()}act(()=>C().theme=d.v);A.theme()},
+ theme:()=>modal(`<div class="col">${mh2('Cores do planner')}${themeIn(C().theme)}</div>`),setTheme:d=>{if(OB){obRead();OB.theme=d.v;return render()}act(()=>C().theme=d.v);V==='livro'?A.bMore():A.theme()},
  semTab:d=>{semTab=d.k;if(d.k==='mes')monthRef=weekRef.slice(0,7);render()},calMove:d=>{if(semTab==='semana')weekRef=add(weekRef,7*d.n);else monthRef=shift(monthRef,+d.n);render()},calNow:()=>{weekRef=today;monthRef=today.slice(0,7);render()},toWeek:d=>{weekRef=d.d;semTab='semana';lastV='';render()},
  pickImg:()=>$('#fimg').click(),pickFace:()=>$('#fface').click(),
  scenes:()=>modal(`<div class="col">${mh2('Cenas prontas')}<div class="f2">${Object.entries(SCENE).map(([k,v])=>`<button data-a="addScene" data-k="${k}" style="border-radius:14px;overflow:hidden;text-align:left"><svg viewBox="0 0 300 220">${v[1]}</svg><span style="display:block;padding:6px 2px">${v[0]}</span></button>`).join('')}</div></div>`),
@@ -98,7 +100,7 @@ const A={
  import:()=>$('#fback').click(),restoreYes:async()=>{const o=A._r;dlg.close();OB=null;const before=JSON.stringify(S);S=o.S;for(const k in o.IMG)try{await saveImg(k,o.IMG[k])}catch{}commit();render();toast('Backup restaurado',()=>{S=JSON.parse(before);S.core=norm(S.core);if(!S.core.name)OB=newOb();commit();render()})},
  recap:d=>{recap=d.k;render()},nm:d=>{DR.nm=DR.nm===+d.n?0:+d.n;render()},
  noteEdit:d=>{const n=allNotes().find(x=>x.id===d.id);modal(`<form data-f="nedit" data-id="${esc(n.id)}">${mh2('Editar nota')}<textarea name="t" required aria-label="Nota" style="min-height:180px">${esc(n.t)}</textarea>${foot('noteDel',n.id)}</form>`)},noteDel:d=>{dlg.close();act(()=>months('n').forEach(m=>{const x=doc('n-'+m);x.items=(x.items||[]).filter(n=>n.id!==d.id)}),'Nota excluída')},
- demo:()=>{A._b=[S,IMG,OB];store.demo=true;OB=null;IMG={};S=demoData();V='hoje';render()},demoOff:()=>{store.demo=false;[S,IMG,OB]=A._b||[{core:base()},{},newOb()];V='hoje';render()},
+ demo:()=>{A._b=[S,IMG,OB];store.demo=true;OB=null;IMG={};S=demoData();demoPics();V='livro';pg=store.demo?0:1;render()},demoOff:()=>{store.demo=false;[S,IMG,OB]=A._b||[{core:base()},{},newOb()];V='livro';pg=store.demo?0:1;render()},
  close:()=>dlg.close()};
 const allNotes=()=>months('n').flatMap(m=>S['n-'+m].items||[]);
 const shift=(m,n)=>{const d=new Date(+m.slice(0,4),+m.slice(5)-1+n,1);return d.getFullYear()+'-'+p2(d.getMonth()+1)};
@@ -154,8 +156,11 @@ document.addEventListener('click',e=>{const s=e.target;if(s.dataset?.slot){const
 
 // Imagens: reduzidas no próprio aparelho antes de salvar
 const readImg=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{ok(i);setTimeout(()=>URL.revokeObjectURL(u),500)};i.onerror=()=>{URL.revokeObjectURL(u);no()};i.src=u});
-const canPic=()=>!dlg.open&&(OB?OB.s===0:V==='mural');
-async function addFiles(fs){let bad=0;if(fs.length>1)toast('Preparando as imagens…');for(const f of fs){if(OB&&OB.pics.length>=12){toast('Doze imagens é o limite aqui. Depois você coloca mais no mural.');break}if(!OB&&C().board.filter(b=>b.t==='img').length>=30){toast('O mural guarda até 30 fotos. Exclua uma para trocar.');break}try{const i=await readImg(f);let s=Math.min(1,900/Math.max(i.width,i.height)),src='',q=.82;const c=document.createElement('canvas');do{c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);src=c.toDataURL('image/jpeg',q);q-=.12;s*=.88}while(src.length>170000&&q>.2);const id=uid();await saveImg(id,src);if(OB){OB.pics.push({id:uid(),t:'img',img:id,said:''});render()}else act(()=>addBoard({t:'img',img:id,text:''}))}catch{bad++}}if(bad)toast('Não consegui usar '+(bad===1?'uma imagem':bad+' imagens')+'. Tente JPG ou PNG.')}
+const canPic=()=>!dlg.open&&(OB?OB.s===0:V==='mural'||V==='livro');
+// Depois que a imagem está guardada: troca a foto de um sonho, ou entra no mural e segue para virar plano.
+function placeImgs(ids){if(swapFor){const g=by(C().goals,swapFor);swapFor='';if(g)act(()=>{const b=gPic(g);if(b)Object.assign(b,{t:'img',img:ids[0]});else{addBoard({t:'img',img:ids[0],text:g.title,goal:g.id});boardSel=null}},'Foto trocada',true);return}
+ act(()=>ids.forEach(i=>addBoard({t:'img',img:i,text:''})));if(V==='livro')A.life()}
+async function addFiles(fs){let bad=0;const ids=[];if(swapFor)fs=fs.slice(0,1);if(fs.length>1)toast('Preparando as imagens…');for(const f of fs){if(OB&&OB.pics.length>=12){toast('Doze imagens é o limite aqui. Depois você coloca mais no mural.');break}if(!OB&&C().board.filter(b=>b.t==='img').length>=30){toast('O mural guarda até 30 fotos. Exclua uma para trocar.');break}try{const i=await readImg(f);let s=Math.min(1,900/Math.max(i.width,i.height)),src='',q=.82;const c=document.createElement('canvas');do{c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);src=c.toDataURL('image/jpeg',q);q-=.12;s*=.88}while(src.length>170000&&q>.2);const id=uid();await saveImg(id,src);if(OB){OB.pics.push({id:uid(),t:'img',img:id,said:''});render()}else ids.push(id)}catch{bad++}}if(ids.length&&!OB)placeImgs(ids);if(bad)toast('Não consegui usar '+(bad===1?'uma imagem':bad+' imagens')+'. Tente JPG ou PNG.')}
 $('#fimg').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
 document.addEventListener('dragover',e=>{if(canPic())e.preventDefault()});document.addEventListener('drop',e=>{if(canPic()&&e.dataTransfer?.files.length){e.preventDefault();addFiles([...e.dataTransfer.files].filter(f=>f.type.startsWith('image/')))}});
 let FI=null;
@@ -164,7 +169,11 @@ $('#fface').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
 $('#fback').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)restore(await f.text())};
 
 // Exemplo para mostrar o planner cheio. Fica só na memória.
-function demoData(){const o={...newOb(),due:'2027-12-01'};Object.assign(o,{name:'Lia',dreams:['Viajar para fora','Ter meu próprio negócio','Correr 10 km','Morar no meu lugar','Aprender um idioma'],hab:['Treinar','Caminhar 8 mil passos','Sem celular 30 min antes de dormir','Anotar os gastos','Tempo de qualidade','Uma hora de foco'],quit:['Açúcar'],income:5200,pct:15,box:'Viagem dos sonhos',goal:9000,people:'Mãe, Ju, Pedro',avatar:base().avatar});
+function demoPics(){const F=['Praia ao pôr do sol','Meu home office','Correr em grupo','Sala cheia de plantas','Ler mais livros'];C().goals.forEach((g,i)=>{const x=GL().find(y=>y.t===F[i]),b=gPic(g);if(x&&b){IMG['ex'+i]=gUrl(x);Object.assign(b,{t:'img',img:'ex'+i})}});
+ const D5=[['Guardar R$ 9.000 e embarcar',0,9000,''],['clientes pagantes',2,10,'O meu trabalho, do meu jeito, mesmo que comece pequeno.'],['quilômetros',4,10,'Quero sentir meu corpo forte.'],['meses de reserva',1,6,'Um lugar com a minha cara e muita luz.'],['livros lidos',1,12,'Aprender sem pressa, um capítulo por vez.']],M=[[['Escolher o destino e as datas',[['Comparar três destinos',20],['Conversar com a Ju sobre as datas',15]]],['Passagem comprada',[['Ver preço de passagem',10],['Separar R$ 200 na sexta',5]]],['Roteiro pronto',[['Salvar cinco lugares para conhecer',20]]]],[['Uma ideia clara, que as pessoas querem',[['Escrever em uma frase para quem é',10],['Perguntar a uma pessoa o que a incomoda',20]]],['Primeira versão, com preço',[['Escrever a oferta em cinco linhas',20],['Mostrar para uma pessoa e só ouvir',20]]],['Primeira cliente',[['Mandar mensagem para três pessoas',20]]],['Dez clientes',[['Pedir uma indicação',10]]]],[['Correr 3 km sem parar',[['Caminhar e trotar 25 minutos',25]]],['Correr 5 km',[['Correr leve com um podcast',30]]],['Prova de 10 km',[['Escolher a prova e me inscrever',15]]]],[['Saber quanto custa',[['Listar os gastos de morar só',25]]],['Reserva de três meses',[['Guardar uma parte na sexta',5]]],['Chaves na mão',[['Visitar dois apartamentos',60]]]],[['Três livros',[['Ler 10 páginas com o celular em outro cômodo',20]]],['Seis livros',[['Escrever três linhas sobre o que ficou',10]]],['Doze livros',[['Escolher o próximo da lista',10]]]]];
+ C().goals.forEach((g,i)=>{const d=D5[i];if(i){g.unit=d[0];g.now=d[1];g.of=d[2];g.why=d[3]}else g.why='Pisar na areia com a sensação de ter merecido cada dia.';g.due=['2027-09-10','2027-06-30','2027-10-17','2027-11-30','2027-12-20'][i];g.done='';g.steps=M[i].map((m,j)=>({id:uid(),t:m[0],done:i===2&&!j,acts:m[1].map(a=>({id:uid(),t:a[0],min:a[1],done:i===2&&!j?today:''}))}));g.days=[[1,3,5],[1,2,3,4,5],[2,4,6],[5,6],[0,1,2,3,4,5,6]][i];const b=gPic(g);if(b)b.done=''});
+ last(24).forEach((d,i)=>{if(d!==today&&i%5)W(d).three=pool(d).slice(0,3).map((x,j)=>({...x,done:(i+j)%4>0}))});W(add(today,-1)).line='Mandei a mensagem que eu estava adiando.';W(add(today,-3)).line='Corri na chuva e adorei.'}
+function demoData(){const o={...newOb(),due:'2027-12-01'};Object.assign(o,{name:'Lia',dreams:['Viajar para fora','Ter meu próprio negócio','Correr 10 km','Morar no meu lugar','Ler 12 livros'],hab:['Treinar','Caminhar 8 mil passos','Sem celular 30 min antes de dormir','Anotar os gastos','Tempo de qualidade','Uma hora de foco'],quit:['Açúcar'],income:5200,pct:15,box:'Viagem dos sonhos',goal:9000,people:'Mãe, Ju, Pedro',avatar:base().avatar});
  const ov=[S,OB];seed(o);const s=S,c=s.core;c.quits[0].start=add(today,-5);c.habits.forEach(h=>h.born=add(today,-40));c.goals[0].box=c.boxes[0].id;c.goals[2].steps=[['Correr 3 km',1],['Correr 5 km',1],['Correr 8 km',0],['Me inscrever numa prova',0]].map(x=>({id:uid(),t:x[0],done:!!x[1]}));c.goals[0].atts=['Escolho a viagem quando bate a vontade de comprar por impulso'];c.goals[1].atts=['Mostro o meu trabalho sem esperar ficar perfeito'];c.goals[1].steps=[['Definir a oferta',1],['Criar a página',0],['Primeira cliente',0]].map(x=>({id:uid(),t:x[0],done:!!x[1]}));
  c.board[2].done=c.goals[2].done=add(today,-3);c.goals[2].steps.forEach(s=>s.done=true);c.board.push({id:uid(),t:'texto',text:'Um dia de cada vez, na direção certa.',bg:'#ffe9b0',x:28,y:62,w:26,r:-2},{id:uid(),t:'adesivo',img:'coracao',text:'',x:60,y:60,w:9,r:10},{id:uid(),t:'adesivo',img:'laco',text:'',x:80,y:64,w:11,r:-8});
  const ev=(title,date,h,cat,rep=null,dur=60)=>c.events.push({id:uid(),title,date,h,dur,cat,rep});ev('Pilates',add(today,-40),8*60,'saude',[1,3,5]);ev('Reunião de equipe',add(today,-40),11*60,'trabalho',[2,4]);ev('Gravar conteúdo',today,16*60,'trabalho',null,90);ev('Jantar com a Ju',today,20*60,'lazer',null,120);ev('Dentista',add(monday(today),3),15*60,'saude');ev('Acordar e alongar',add(today,-40),7*60,'pessoal',[0,1,2,3,4,5,6],30);

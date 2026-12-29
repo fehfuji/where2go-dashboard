@@ -27,7 +27,7 @@ const CATEV={trabalho:['Trabalho','#c3a5ff'],saude:['Saúde','#ffb3d1'],pessoal:
 const CATS={mercado:'Mercado',comida:'Comer fora',casa:'Casa',transporte:'Transporte',saude:'Saúde',beleza:'Beleza e roupa',lazer:'Lazer',assinaturas:'Assinaturas',estudo:'Estudo',outros:'Outros'};
 const CATK={mercado:/mercado|feira|acougue|padaria/,comida:/restaurante|ifood|lanche|almoco|jantar|cafe|pizza|bar\b/,casa:/aluguel|luz|agua|internet|condominio|gas\b|faxina|casa/,transporte:/uber|99|gasolina|onibus|metro|estacionamento|combustivel|carro/,saude:/farmacia|medico|dentista|academia|remedio|terapia|pilates/,beleza:/salao|unha|cabelo|roupa|sapato|maquiagem/,lazer:/cinema|show|festa|viagem|passeio|presente/,assinaturas:/netflix|spotify|assinatura|streaming/,estudo:/curso|livro|faculdade|escola|ingles/};
 
-const base=()=>({v:1,name:'',theme:'magenta',born:today,avatar:{mode:'desenho',skin:'#eab893',hair:'repartido',hairc:'#4a2618',top:'#f5f0fa',eyes:'#4a2c1a',glasses:false,outfit:'blazer',acc:'nenhum',scene:'quarto',off:[]},hasFace:false,habits:[],quits:[],goals:[],board:[],events:[],supp:[],tasks:[],people:[],water:2000,cup:250,pages:20,sleepMin:7,income:0,savePct:10,budgets:{},fixed:[],boxes:[],wheel:Object.fromEntries(Object.keys(AREAS).map(k=>[k,5])),order:[],hidden:[],voice:{}});
+const base=()=>({v:1,name:'',theme:'rosa',born:today,avatar:{mode:'desenho',skin:'#eab893',hair:'repartido',hairc:'#4a2618',top:'#f5f0fa',eyes:'#4a2c1a',glasses:false,outfit:'blazer',acc:'nenhum',scene:'quarto',off:[]},hasFace:false,habits:[],quits:[],goals:[],board:[],events:[],supp:[],tasks:[],people:[],water:2000,cup:250,pages:20,sleepMin:7,income:0,savePct:10,budgets:{},fixed:[],boxes:[],wheel:Object.fromEntries(Object.keys(AREAS).map(k=>[k,5])),order:[],hidden:[],voice:{}});
 let S={core:base()};            // documentos: core, d-AAAA-MM (dias), t-AAAA-MM (dinheiro), n-AAAA-MM (notas)
 let IMG={};                     // imagens carregadas
 const C=()=>S.core;
@@ -101,15 +101,15 @@ const dayHabits=d=>C().habits.filter(h=>!h.off&&due(h,d));
 function habitRatio(d,area){const hs=dayHabits(d).filter(h=>!area||h.area===area);return hs.length?hs.filter(h=>L(d).h?.[h.id]).length/hs.length:null}
 const last=(n,to=today)=>Array.from({length:n},(_,i)=>add(to,i-n+1));
 const avg=a=>{a=a.filter(x=>x!=null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
-const active=d=>{const l=L(d);return !!(Object.keys(l.h||{}).length||l.water||l.sleep||l.pages||Object.keys(l.ev||{}).length||l.breath||l.at||l.mood||l.energy||l.focus)};
+const active=d=>{const l=L(d);return !!(Object.keys(l.h||{}).length||l.water||l.sleep||l.pages||Object.keys(l.ev||{}).length||l.breath||l.at||(l.three||[]).some(x=>x.done)||l.mood||l.energy||l.focus)};
 function streak(f=active){let d=f(today)?today:add(today,-1),n=0;while(f(d)&&n<2000){n++;d=add(d,-1)}return n}
 const allDays=()=>months('d').flatMap(m=>Object.keys(S['d-'+m]).map(x=>m+'-'+x)).sort();
-function dayXp(d){const l=L(d),c=C();return Object.keys(l.h||{}).length*10+(num(l.water)>=c.water?15:0)+(l.sleep?.h>=c.sleepMin&&l.sleep?.h<=9?15:0)+(num(l.pages)>=c.pages?10:0)+Object.keys(l.ev||{}).length*8+Object.keys(l.p||{}).length*8+(l.breath?5:0)+(l.at?5:0)}
+function dayXp(d){const l=L(d),c=C();return Object.keys(l.h||{}).length*10+(num(l.water)>=c.water?15:0)+(l.sleep?.h>=c.sleepMin&&l.sleep?.h<=9?15:0)+(num(l.pages)>=c.pages?10:0)+Object.keys(l.ev||{}).length*8+Object.keys(l.p||{}).length*8+(l.breath?5:0)+(l.at?5:0)+(Array.isArray(l.three)?l.three.filter(x=>x.done).length*8:0)}
 function xp(){return allDays().reduce((s,d)=>s+dayXp(d),0)+C().tasks.filter(t=>t.done).length*5+C().goals.filter(g=>g.done).length*150+C().board.filter(b=>b.done).length*50+C().goals.reduce((s,g)=>s+(g.steps||[]).filter(x=>x.done).length*15,0)}
 const lvl=x=>Math.floor(Math.sqrt(x/40))+1, lvXp=l=>40*(l-1)**2;
 const boxCur=b=>num(b.start)+months('t').reduce((s,m)=>s+T(m).filter(t=>t.k==='save'&&t.box===b.id).reduce((a,t)=>a+t.val,0),0);
 function fin(m){const t=T(m),s=k=>t.filter(x=>x.k===k).reduce((a,x)=>a+x.val,0);const i=s('in'),o=s('out'),g=s('save');return {i,o,g,left:i-o-g,pct:i?Math.round(g/i*100):0}}
-const goalPct=g=>{if(g.done)return 100;const b=g.box&&C().boxes.find(x=>x.id===g.box);if(b&&b.goal)return clamp(Math.round(boxCur(b)/b.goal*100),0,100);const s=g.steps||[];return s.length?Math.round(s.filter(x=>x.done).length/s.length*100):0};
+const goalPct=g=>{if(g.done)return 100;if(num(g.of)>0)return clamp(Math.round(num(g.now)/g.of*100),0,100);const b=g.box&&C().boxes.find(x=>x.id===g.box);if(b&&b.goal)return clamp(Math.round(boxCur(b)/b.goal*100),0,100);const s=g.steps||[];return s.length?Math.round(s.filter(x=>x.done).length/s.length*100):0};
 function area(k){const b=num(C().wheel[k],5),r=avg(last(7).filter(active).map(d=>habitRatio(d,k)));return r==null?b:Math.round((b*.6+r*4)*10)/10}
 function attrs(){const c=C(),ds=last(7).filter(active),A=f=>avg(ds.map(f)),m=today.slice(0,7),f=fin(m);
  const z=(...x)=>{const v=avg(x);return v==null?null:Math.round(clamp(v,0,1)*100)};
