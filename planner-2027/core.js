@@ -27,7 +27,7 @@ const CATEV={trabalho:['Trabalho','#c3a5ff'],saude:['Saúde','#ffb3d1'],pessoal:
 const CATS={mercado:'Mercado',comida:'Comer fora',casa:'Casa',transporte:'Transporte',saude:'Saúde',beleza:'Beleza e roupa',lazer:'Lazer',assinaturas:'Assinaturas',estudo:'Estudo',outros:'Outros'};
 const CATK={mercado:/mercado|feira|acougue|padaria/,comida:/restaurante|ifood|lanche|almoco|jantar|cafe|pizza|bar\b/,casa:/aluguel|luz|agua|internet|condominio|gas\b|faxina|casa/,transporte:/uber|99|gasolina|onibus|metro|estacionamento|combustivel|carro/,saude:/farmacia|medico|dentista|academia|remedio|terapia|pilates/,beleza:/salao|unha|cabelo|roupa|sapato|maquiagem/,lazer:/cinema|show|festa|viagem|passeio|presente/,assinaturas:/netflix|spotify|assinatura|streaming/,estudo:/curso|livro|faculdade|escola|ingles/};
 
-const base=()=>({v:1,name:'',theme:'magenta',born:today,avatar:{mode:'desenho',skin:'#eab893',hair:'repartido',hairc:'#4a2618',top:'#f5f0fa',eyes:'#4a2c1a',glasses:false,outfit:'blazer',acc:'nenhum',scene:'quarto',off:[]},hasFace:false,habits:[],quits:[],goals:[],board:[],events:[],supp:[],tasks:[],people:[],water:2000,cup:250,pages:20,sleepMin:7,income:0,savePct:10,budgets:{},fixed:[],boxes:[],wheel:Object.fromEntries(Object.keys(AREAS).map(k=>[k,5])),order:[],hidden:[]});
+const base=()=>({v:1,name:'',theme:'magenta',born:today,avatar:{mode:'desenho',skin:'#eab893',hair:'repartido',hairc:'#4a2618',top:'#f5f0fa',eyes:'#4a2c1a',glasses:false,outfit:'blazer',acc:'nenhum',scene:'quarto',off:[]},hasFace:false,habits:[],quits:[],goals:[],board:[],events:[],supp:[],tasks:[],people:[],water:2000,cup:250,pages:20,sleepMin:7,income:0,savePct:10,budgets:{},fixed:[],boxes:[],wheel:Object.fromEntries(Object.keys(AREAS).map(k=>[k,5])),order:[],hidden:[],voice:{}});
 let S={core:base()};            // documentos: core, d-AAAA-MM (dias), t-AAAA-MM (dinheiro), n-AAAA-MM (notas)
 let IMG={};                     // imagens carregadas
 const C=()=>S.core;
@@ -38,7 +38,7 @@ const T=m=>S['t-'+m]?.items||[];
 const TW=m=>{const x=doc('t-'+m);return x.items||(x.items=[])};
 const months=p=>Object.keys(S).filter(k=>k.startsWith(p+'-')).map(k=>k.slice(2)).sort();
 const isImg=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
-function norm(c){const b=base(),o=Object.assign(b,c&&typeof c==='object'?c:{});o.avatar=Object.assign(base().avatar,o.avatar);o.wheel=Object.assign(base().wheel,o.wheel);for(const k of ['habits','quits','goals','board','events','supp','tasks','people','fixed','boxes','order','hidden'])if(!Array.isArray(o[k]))o[k]=[];if(!Array.isArray(o.avatar.off))o.avatar.off=[];return o}
+function norm(c){const b=base(),o=Object.assign(b,c&&typeof c==='object'?c:{});o.avatar=Object.assign(base().avatar,o.avatar);o.wheel=Object.assign(base().wheel,o.wheel);for(const k of ['habits','quits','goals','board','events','supp','tasks','people','fixed','boxes','order','hidden'])if(!Array.isArray(o[k]))o[k]=[];if(!o.voice||typeof o.voice!=='object')o.voice={};for(const k in o.voice)if(typeof o.voice[k]?.text!=='string')delete o.voice[k];if(!Array.isArray(o.avatar.off))o.avatar.off=[];return o}
 
 // ---------- salvamento ----------
 const store={mode:'memoria',saved:{},dirty:new Set(),busy:false,timer:0,fail:0,col:null,imgs:null,demo:false};

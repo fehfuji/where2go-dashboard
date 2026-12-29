@@ -1,7 +1,7 @@
 // Interação: desenha a tela atual e responde a cliques, formulários e arrastes.
 const dlg=$('#dlg'),quiet=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let tT=0,prevLv={},lastV='';
-const VIEW={hoje:vHoje,semana:vSemana,mural:vMural,metas:vMetas,financas:vFin,personagem:vEu,notas:vNotas};
+const VIEW={hoje:vHoje,voz:()=>vVoz(),semana:vSemana,mural:vMural,metas:vMetas,financas:vFin,personagem:vEu,notas:vNotas};
 function render(){
  const f=document.activeElement,fid=f?.id,sel=fid&&f.selectionStart!=null&&f.type!=='number'?[f.selectionStart,f.selectionEnd]:null,sc={};
  document.querySelectorAll('[id^="sc-"]').forEach(e=>sc[e.id]=[e.scrollLeft,e.scrollTop]);
@@ -13,7 +13,8 @@ function render(){
  if(V!==lastV&&!OB){scrollTo(0,0)}lastV=OB?'':V;
  document.querySelectorAll('[data-lv]').forEach(e=>{const k=e.dataset.lv,n=e.style.transform,p=prevLv[k];prevLv[k]=n;if(p&&p!==n&&!quiet){e.style.transition='none';e.style.transform=p;e.getBoundingClientRect();e.style.transition='';e.style.transform=n}});
  if(fid&&!dlg.open){const e=document.getElementById(fid);if(e){e.focus({preventScroll:true});if(sel)try{e.setSelectionRange(...sel)}catch{}}}
- window.claude?.hot?.snapshot?.(()=>({V,DR,OB,day,semTab,goalTab,weekRef,monthRef,demo:store.demo,S:store.demo?S:null}))}
+{const n=$('nav'),b=n?.querySelector('[aria-current]');if(n&&b&&n.scrollWidth>n.clientWidth)n.scrollLeft=b.offsetLeft-n.clientWidth/2+30}
+ window.claude?.hot?.snapshot?.(()=>({V,DR,OB,day,semTab,goalTab,weekRef,monthRef,vz:{a:vz.a,sug:vz.sug},demo:store.demo,S:store.demo?S:null}))}
 function toast(t,undo){const e=$('#toast');e.innerHTML=`<span>${esc(t)}</span>${undo?'<button>Desfazer</button>':'<span></span>'}`;e.hidden=false;if(undo)e.querySelector('button').onclick=()=>{e.hidden=true;undo()};clearTimeout(tT);tT=setTimeout(()=>e.hidden=true,6000)}
 function party(){if(quiet)return;$('#conf').innerHTML=Array.from({length:36},(_,i)=>`<i style="background:${['#fff','#ffd36b','#cdb2ff','#ff7eb3','#9fdcff'][i%5]};--x:${(Math.random()-.5)*700}px;--y:${(Math.random()-.6)*620}px"></i>`).join('');setTimeout(()=>$('#conf').innerHTML='',1100)}
 function modal(h){dlg.innerHTML=h;if(!dlg.open)dlg.showModal()}
@@ -46,7 +47,7 @@ function finish(o){const c=base();c.name=o.name.trim().slice(0,40);c.theme=o.the
 
 const LOG=['scale','water','sleep','sleepTimes','supp','person','breath'];
 const A={
- go:d=>{V=d.v;boardSel=null;history.replaceState(null,'','#'+V);if(V==='financas')monthRef=today.slice(0,7);render()},
+ go:d=>{if(d.v!=='voz'&&vz.state!=='idle')dict?.stop();V=d.v;boardSel=null;history.replaceState(null,'','#'+V);if(V==='financas')monthRef=today.slice(0,7);render()},
  day:d=>{day=d.d;render()},goToday:()=>{day=today;render()},
  ex:d=>{DR.tell=(DR.tell?DR.tell.replace(/,?\s*$/,', '):'')+d.t;render();$('#tell').focus()},evEx:d=>{DR.evt=d.t;render();$('#evt').focus()},
  evNew:d=>evForm(null,d.d),evEdit:d=>evForm(by(C().events,d.id),d.d),
@@ -173,7 +174,7 @@ function demoData(){const o=newOb();Object.assign(o,{name:'Lia',dreams:['Viajar 
  c.supp=[['Vitamina D','08:00'],['Magnésio','21:30'],['Ômega 3','12:30']].map(x=>({id:uid(),name:x[0],time:x[1]}));c.tasks=[{id:uid(),t:'Comprar presente da mãe',done:''},{id:uid(),t:'Responder o contador',done:''}];
  last(38).forEach((d,i)=>{const r=n=>((i*37+n*17)%23)/23,l=W(d);l.h={};c.habits.forEach((h,j)=>{if(due(h,d)&&r(j)<.74&&(d!==today||j%2))l.h[h.id]=1});l.water=d===today?1000:1250+Math.floor(r(3)*5)*250;l.sleep={h:6+Math.round(r(5)*10)/4};l.energy=2+Math.round(r(7)*3);l.focus=2+Math.round(r(8)*3);l.mood=3+Math.round(r(9)*2);l.pages=d===today?0:Math.round(r(2)*24);if(i%4===0)l.breath=1;if(i%3===0)l.p={[c.people[i%3].id]:1}});
  const m=today.slice(0,7),pm=shift(m,-1);[[pm,'05','Salário',5200,'in',''],[pm,'08','Mercado',610,'out','mercado'],[pm,'12','Restaurante',240,'out','comida'],[pm,'20','Aluguel',1400,'out','casa'],[pm,'22','Uber',180,'out','transporte'],[pm,'25','Guardei em Viagem dos sonhos',700,'save',''],[m,'01','Salário',5200,'in',''],[m,'01','Aluguel',1400,'out','casa'],[m,'02','Mercado',520,'out','mercado'],[m,'03','Ifood',165,'out','comida'],[m,'04','Farmácia',72,'out','saude'],[m,'05','Guardei em Viagem dos sonhos',780,'save','']].forEach(x=>TW(x[0]).push({id:uid(),d:x[0]+'-'+x[1],desc:x[2],val:x[3],k:x[4],cat:x[5],...(x[4]==='save'?{box:c.boxes[0].id}:{})}));
- c.boxes[0].start=1500;c.budgets={mercado:600,comida:400};c.fixed=[{id:uid(),name:'Internet',val:110,day:15,cat:'casa'},{id:uid(),name:'Streaming',val:45,day:20,cat:'assinaturas'}];doc('n-'+m).items=[{id:uid(),at:Date.now()-864e5,t:'Corri 5 km sem parar. Orgulho!',m:5}];
+ c.voice={dinheiro:{at:0,text:'Eu quero terminar 2027 com tranquilidade. Quero juntar nove mil reais para a minha viagem e parar de comprar por impulso.'}};c.boxes[0].start=1500;c.budgets={mercado:600,comida:400};c.fixed=[{id:uid(),name:'Internet',val:110,day:15,cat:'casa'},{id:uid(),name:'Streaming',val:45,day:20,cat:'assinaturas'}];doc('n-'+m).items=[{id:uid(),at:Date.now()-864e5,t:'Corri 5 km sem parar. Orgulho!',m:5}];
  [S,OB]=[s,null];return s}
 
 setInterval(()=>{const n=ymd(new Date());if(n!==today){const was=day===today;today=n;if(was)day=n;if(!OB&&!dlg.open)render()}},20000);
@@ -183,6 +184,6 @@ async function start(d={}){const h=location.hash.slice(1);if(VIEW[h])V=h;
  try{const o=await openStore();if(o){S=o;S.core=norm(S.core)}else{S={core:base()};OB=newOb()}}
  catch{$('#root').innerHTML='<div style="padding:32vh 20px;text-align:center"><h1>Não consegui abrir seus dados</h1><p style="margin:14px 0 22px">Eles continuam salvos. Confira a internet e tente de novo.</p><button class="b p" id="again">Tentar de novo</button></div>';$('#again').onclick=()=>start(d);return}
  if(C().avatar.mode==='foto')img('face');
- if(d.V){V=d.V;Object.assign(DR,d.DR||{});if(d.day)day=d.day;semTab=d.semTab||semTab;goalTab=d.goalTab||goalTab;weekRef=d.weekRef||weekRef;monthRef=d.monthRef||monthRef;if(OB&&d.OB)OB=d.OB;if(d.demo&&d.S){A._b=[S,IMG,OB];store.demo=true;OB=null;S=d.S}}
+ openVoice();
+ if(d.V){V=d.V;if(d.vz)Object.assign(vz,d.vz);Object.assign(DR,d.DR||{});if(d.day)day=d.day;semTab=d.semTab||semTab;goalTab=d.goalTab||goalTab;weekRef=d.weekRef||weekRef;monthRef=d.monthRef||monthRef;if(OB&&d.OB)OB=d.OB;if(d.demo&&d.S){A._b=[S,IMG,OB];store.demo=true;OB=null;S=d.S}}
  render()}
-if(window.claude?.hot?.ready)claude.hot.ready(start);else start(window.claude?.hot?.data??{});
